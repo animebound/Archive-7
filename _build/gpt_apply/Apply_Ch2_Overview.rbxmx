@@ -1,0 +1,350 @@
+<roblox version="4"><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Apply_Ch2_Overview</string><ProtectedString name="Source"><![CDATA[return function()
+-- A7 reviewed apply script. Paste the WHOLE file in the matching Edit-mode command bar.
+assert(not game:GetService("RunService"):IsRunning(),"Stop Play and run in Edit mode")
+assert(game.PlaceId==93577414058494,"Wrong chapter place")
+local SS=game:GetService("ServerStorage")
+local RS=game:GetService("ReplicatedStorage")
+local SPS=game:GetService("StarterPlayer").StarterPlayerScripts
+local revision="HideAnims_20261118"
+local function resolve(path)
+ local at=game
+ for name in path:gmatch("[^.]+") do at=assert(at:FindFirstChild(name),"Missing instance: "..path) end
+ return at
+end
+local function normalized(source) return source:gsub("\r\n","\n"):gsub("\n+$","") end
+local edits={}
+local function fingerprint(source)
+ local h=5381
+ for i=1,#source do h=(h*33+source:byte(i))%4294967296 end
+ return h
+end
+local function plan(path,expectedLength,expectedHash,hunks)
+ local target=resolve(path)
+ assert(target:IsA("LuaSourceContainer"),"Expected script: "..path)
+ local source=normalized(target.Source)
+ assert(#source==expectedLength and fingerprint(source)==expectedHash,"Source changed since inspection; review before applying: "..path)
+ -- Byte offsets refer to the original normalized source. Work backward so
+ -- earlier offsets remain valid; verify each exact old slice before replacing.
+ for i=#hunks,1,-1 do
+  local h=hunks[i]
+  assert(source:sub(h.at,h.at+#h.old-1)==h.old,"Patch context mismatch: "..path)
+  source=source:sub(1,h.at-1)..h.new..source:sub(h.at+#h.old)
+ end
+ table.insert(edits,{target=target,source=source,path=path})
+end
+local creations={}
+local function createPlan(parent,name,class,source)
+ assert(not parent:FindFirstChild(name),"Instance already exists: "..parent:GetFullName().."."..name)
+ table.insert(creations,{parent=parent,name=name,class=class,source=source})
+end
+
+plan("StarterPlayer.StarterPlayerScripts.Chapter2EndScreen",31338,3363879144,{
+{at=1142,old=[=[]=],new=[=[ local poseScene=require(RS:WaitForChild("A7OverviewScene")).prepare(2,run)
+]=]},
+{at=1468,old=[=[  if g~=gui and g:IsA("ScreenGui") and g.Name~="A7_TopCursor" and g.Name~="A7_SharedSettings" then hidden[g]=g.Enabled;g.Enabled=false end
+]=],new=[=[  if g~=gui and g.Name~="A7_OverviewTransition" and g:IsA("ScreenGui") and g.Name~="A7_TopCursor" and g.Name~="A7_SharedSettings" then hidden[g]=g.Enabled or g:GetAttribute("A7_OverviewHidden")==true;g.Enabled=false end
+]=]},
+{at=1840,old=[=[ local savedCamera={type=camera.CameraType,cf=camera.CFrame,fov=camera.FieldOfView}
+ local cp=workspace:FindFirstChild("Chapter2")
+ cp=cp and cp:FindFirstChild("Interior")
+ cp=cp and cp:FindFirstChild("CinematicPoints")
+ local point=cp and cp:FindFirstChild("Cam_4_FoyerWide")
+ local escapeShot=player:GetAttribute("A7_EscapeFinalCamera")
+ local shot=typeof(escapeShot)=="CFrame" and escapeShot or (point and point.CFrame or savedCamera.cf)
+]=],new=[=[ local savedCamera=poseScene.SavedCamera
+ local shot=poseScene.CameraCFrame
+]=]},
+{at=2961,old=[=[  camera.FieldOfView=62
+  camera.CFrame=player:GetAttribute("A7_ReducedMotion") and shot or shot*CFrame.new(math.sin(elapsed*0.045)*0.6,0,0)
+]=],new=[=[  camera.FieldOfView=poseScene.FieldOfView
+  camera.CFrame=shot
+]=]},
+{at=20531,old=[=[]=],new=[=[ flash.BackgroundColor3=Color3.new();poseScene:Reveal()
+]=]},
+{at=29442,old=[=[  backdropLight:Destroy()
+]=],new=[=[  backdropLight:Destroy();poseScene:Destroy()
+]=]}
+})
+
+createPlan(RS,"A7OverviewScene","ModuleScript",[=[-- Client-only avatar staging. Existing reward, wallet, paging and countdown UI
+-- remains in ChapterNEndScreen; this module owns only the transition and scene.
+local Players=game:GetService("Players")
+local RS=game:GetService("ReplicatedStorage")
+local RunService=game:GetService("RunService")
+local TweenService=game:GetService("TweenService")
+local HttpService=game:GetService("HttpService")
+local StarterGui=game:GetService("StarterGui")
+local M={}
+local function decode(raw)
+ local ok,value=pcall(HttpService.JSONDecode,HttpService,raw or "")
+ return ok and type(value)=="table" and value or {}
+end
+local function avatar(userId)
+ local p=Players:GetPlayerByUserId(userId)
+ local h=p and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+ local description
+ if h then local ok,d=pcall(h.GetAppliedDescription,h);if ok then description=d end end
+ if not description then description=Players:GetHumanoidDescriptionFromUserIdAsync(userId) end
+ -- Explicit R15 ensures the authored R15 poses also work for R6 account avatars.
+ local model=Players:CreateHumanoidModelFromDescriptionAsync(description,Enum.HumanoidRigType.R15)
+ description:Destroy()
+ if p and p.Character then
+  local sourceTorso=p.Character:FindFirstChild("LowerTorso")
+  local torso=model:FindFirstChild("LowerTorso")
+  if sourceTorso and torso then model:ScaleTo(model:GetScale()*sourceTorso.Size.Y/torso.Size.Y) end
+ end
+ return model
+end
+function M.prepare(chapter,run)
+ local player=Players.LocalPlayer
+ local template=assert(RS:FindFirstChild("A7OverviewStage_Ch"..chapter),"Apply the matching Overview scene script first")
+ local state={hidden={},guards={},tracks={},core={},closed=false}
+ local scene=template:Clone();scene.Name="A7_OverviewScene_Local";scene.Parent=workspace;state.scene=scene
+ local folder=Instance.new("Folder");folder.Name="Avatars";folder.Parent=scene
+ local cameraPoint=scene:WaitForChild("OverviewCamera")
+ state.CameraCFrame=cameraPoint.CFrame;state.FieldOfView=cameraPoint:GetAttribute("FieldOfView") or 62
+ local roster=decode(run:GetAttribute("OverviewRoster"))
+ if #roster==0 then for _,p in Players:GetPlayers() do table.insert(roster,{userId=p.UserId,escaped=p:GetAttribute("A7_Escaped")==true}) end end
+ local escaped={};local seen={}
+ for _,p in roster do if p.escaped and type(p.userId)=="number" and not seen[p.userId] then seen[p.userId]=true;table.insert(escaped,p) end end
+ table.sort(escaped,function(a,b)return a.userId<b.userId end)
+ local slots=scene.Slots:GetChildren();table.sort(slots,function(a,b)return a:GetAttribute("Order")<b:GetAttribute("Order") end)
+ local pending=math.min(6,#escaped,#slots)
+ local accepting=true
+ for i=1,pending do
+  task.spawn(function()
+   local model
+   local ok,err=xpcall(function()
+    model=avatar(escaped[i].userId)
+    if state.closed or not accepting then model:Destroy();return end
+    model.Name="Overview_"..escaped[i].userId
+    for _,v in model:GetDescendants() do
+     if v:IsA("LuaSourceContainer") or v:IsA("Tool") or v:IsA("LayerCollector") then v:Destroy()
+     elseif v:IsA("BasePart") then v.CanCollide=false;v.CanTouch=false;v.CanQuery=false;v.Anchored=false;v.LocalTransparencyModifier=0 end
+    end
+    local h=assert(model:FindFirstChildOfClass("Humanoid"));local root=assert(model:FindFirstChild("HumanoidRootPart"))
+    h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None;h.AutoRotate=false
+    local torso=model:FindFirstChild("LowerTorso");local scale=torso and torso.Size.Y/0.4007 or model:GetScale()
+    local slot=slots[i];local cf=slot.CFrame
+    local height=h.HipHeight+root.Size.Y/2
+    if slot:GetAttribute("RootHeightRig") then height=slot:GetAttribute("RootHeightRig")*scale end
+    if slot:GetAttribute("SurfaceDistanceRig") then
+     -- Slot lies on the trunk/vehicle surface, facing it. Back off by the
+     -- authored 0.8 rig unit hand reach; the pose supplies its +1 body rise.
+     cf=cf*CFrame.new(0,0,slot:GetAttribute("SurfaceDistanceRig")*scale)
+    end
+    if slot:GetAttribute("Bumper") then
+     local bumper=scene:FindFirstChild("OverviewRearBumper",true)
+     if bumper then bumper.CFrame=CFrame.new(bumper.Position.X,slot.Position.Y+1.9*scale-bumper.Size.Y/2,bumper.Position.Z)*bumper.CFrame.Rotation end
+    end
+    model.Parent=folder;root.Anchored=true
+    model:PivotTo((cf+Vector3.new(0,height,0))*root.CFrame:ToObjectSpace(model:GetPivot()))
+    local poses=RS:FindFirstChild("A7OverviewPoses")
+    local animation=poses and poses:FindFirstChild(slot:GetAttribute("Pose"))
+    assert(animation and animation:IsA("Animation") and animation.AnimationId~="","Missing Overview pose: "..slot:GetAttribute("Pose"))
+    local animator=h:FindFirstChildOfClass("Animator") or Instance.new("Animator",h)
+    local track=animator:LoadAnimation(animation);track.Looped=true;track.Priority=Enum.AnimationPriority.Action4
+    track:Play(0)
+    local deadline=os.clock()+5
+    while track.Length==0 and not state.closed and accepting and os.clock()<deadline do task.wait(0.05) end
+    if track.Length==0 or state.closed or not accepting then track:Destroy();model:Destroy();return end
+    table.insert(state.tracks,track)
+   end,debug.traceback)
+   if not ok then if model then model:Destroy() end;warn("[A7Overview] "..tostring(err)) end
+   pending-=1
+  end)
+ end
+ -- Allow avatar fetches to run during the final walk-out, before covering it.
+ if chapter==1 and run:GetAttribute("EscapeStartsAt") then
+  local deadline=(run:GetAttribute("EscapeFreezeAt") or workspace:GetServerTimeNow())+12
+  while not player:GetAttribute("A7_EscapeCinematicDone") and workspace:GetServerTimeNow()<deadline do task.wait(0.05) end
+ end
+ local coverGui=Instance.new("ScreenGui");coverGui.Name="A7_OverviewTransition";coverGui.DisplayOrder=2000;coverGui.IgnoreGuiInset=true;coverGui.ResetOnSpawn=false
+ local cover=Instance.new("Frame");cover.Size=UDim2.fromScale(1,1);cover.BackgroundColor3=Color3.new();cover.BackgroundTransparency=1;cover.BorderSizePixel=0;cover.Parent=coverGui
+ coverGui.Parent=player.PlayerGui;state.cover=coverGui
+ local function hide(g)
+  if g==coverGui or g.Name=="A7_EndScreen" or not g:IsA("ScreenGui") then return end
+  if state.hidden[g]==nil then state.hidden[g]=g.Enabled or g:GetAttribute("A7_EscapeHidden")==true end
+  if state.hidden[g] then g:SetAttribute("A7_OverviewHidden",true) end
+  g.Enabled=false
+  if not state.guards[g] then state.guards[g]=g:GetPropertyChangedSignal("Enabled"):Connect(function() if g.Enabled and not state.revealed then g.Enabled=false end end) end
+ end
+ for _,g in player.PlayerGui:GetChildren() do hide(g) end
+ state.added=player.PlayerGui.ChildAdded:Connect(hide)
+ for _,kind in {Enum.CoreGuiType.Chat,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.EmotesMenu} do
+  local ok,on=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
+  if ok then state.core[kind]=on;pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
+ end
+ local tween=TweenService:Create(cover,TweenInfo.new(0.65,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{BackgroundTransparency=0});tween:Play();tween.Completed:Wait()
+ local deadline=os.clock()+6
+ while pending>0 and os.clock()<deadline do task.wait(0.05) end
+ accepting=false
+ local camera=workspace.CurrentCamera;state.SavedCamera={type=camera.CameraType,cf=camera.CFrame,fov=camera.FieldOfView};camera.CameraType=Enum.CameraType.Scriptable;camera.CFrame=state.CameraCFrame;camera.FieldOfView=state.FieldOfView
+ RunService.RenderStepped:Wait()
+ function state:Reveal()
+  self.revealed=true
+  if self.added then self.added:Disconnect() end
+  for _,c in self.guards do c:Disconnect() end;table.clear(self.guards)
+  -- EndScreen has now created its opaque flash and owns the fade back in.
+  if self.cover then self.cover:Destroy();self.cover=nil end
+  for g,on in self.hidden do
+   if g.Parent and (g.Name=="A7_TopCursor" or g.Name=="A7_SharedSettings") then g.Enabled=on end
+  end
+  -- Chapter1EscapeClient restores its own pre-cutscene CoreGui state when the
+  -- EndScreen is parented. Do not overwrite that handoff with its hidden state.
+  if not (chapter==1 and run:GetAttribute("EscapeStartsAt")) then
+   for kind,on in self.core do pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,on) end
+  end
+ end
+ function state:Destroy()
+  if self.closed then return end;self.closed=true;accepting=false
+  if self.added then self.added:Disconnect() end
+  for _,c in self.guards do c:Disconnect() end
+  for _,track in self.tracks do track:Stop(0);track:Destroy() end
+  if self.cover then self.cover:Destroy() end
+  self.scene:Destroy()
+  for g,enabled in self.hidden do if g.Parent then g:SetAttribute("A7_OverviewHidden",nil);g.Enabled=enabled end end
+  if not (chapter==1 and run:GetAttribute("EscapeStartsAt")) then
+   for kind,on in self.core do pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,on) end
+  end
+ end
+ return state
+end
+return M
+]=])
+
+assert(not RS:FindFirstChild("A7OverviewStage_Ch2"),"Overview stage already exists; review instead of overwriting")
+local buildStage=(function()
+-- Edit-mode builder, embedded in the Overview apply scripts. Does not move or
+-- alter the source tree, ambulance, exterior, or its scripts.
+return function(chapter)
+ local RS=game:GetService("ReplicatedStorage")
+ local exterior=workspace["Chapter"..chapter]:WaitForChild("Exterior")
+ local stage=Instance.new("Model");stage.Name="A7OverviewStage_Ch"..chapter
+ local walk=exterior.CinematicPoints:FindFirstChild("Walk_3_StepsBottom") or exterior.CinematicPoints:FindFirstChild("Walk_1_PathStart")
+ assert(walk,"Exterior walk point missing")
+ local forward=Vector3.new(walk.CFrame.LookVector.X,0,walk.CFrame.LookVector.Z).Unit
+ local base=walk.Position-forward*(chapter==1 and 22 or 30)
+ local rp=RaycastParams.new();rp.RespectCanCollide=true
+ local hit=workspace:Raycast(base+Vector3.new(0,8,0),Vector3.new(0,-30,0),rp)
+ base=Vector3.new(base.X,hit and hit.Position.Y or (base.Y-3),base.Z)
+ local frame=CFrame.lookAt(base,base+forward)
+ local function part(name,size,cf,color,transparency,parent)
+  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=frame*cf;p.Color=color or Color3.fromRGB(55,57,52)
+  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Transparency=transparency or 0;p.Parent=parent or stage;return p
+ end
+ local function sanitize(model)
+  for _,v in model:GetDescendants() do
+   if v:IsA("LuaSourceContainer") or v:IsA("ProximityPrompt") or v:IsA("ClickDetector") then v:Destroy()
+   elseif v:IsA("BasePart") then v.Anchored=true;v.CanCollide=false;v.CanTouch=false;v.CanQuery=false end
+  end
+ end
+ local slots=Instance.new("Folder");slots.Name="Slots";slots.Parent=stage
+ local function slot(order,pose,position,look,attrs)
+  local p=part(pose,Vector3.new(0.5,0.1,0.5),CFrame.lookAt(position,position+(look or Vector3.zAxis)),nil,1,slots)
+  p:SetAttribute("Order",order);p:SetAttribute("Pose",pose)
+  for k,v in attrs or {} do p:SetAttribute(k,v) end
+ end
+ if chapter==1 then
+  local source
+  for _,v in exterior:GetDescendants() do if v:IsA("Model") and v.Name:match("^DeadOak_") and v:FindFirstChild("TreeTrunkCollision",true) then source=v;break end end
+  assert(source,"No existing DeadOak tree with trunk found")
+  local tree=source:Clone();tree.Name="OverviewBigTree";sanitize(tree)
+  local trunk=tree:FindFirstChild("TreeTrunkCollision",true)
+  local function extents(p)
+   local cf,size=p.CFrame,p.Size
+   local x=math.abs(cf.RightVector.X)*size.X+math.abs(cf.UpVector.X)*size.Y+math.abs(cf.LookVector.X)*size.Z
+   local y=math.abs(cf.RightVector.Y)*size.X+math.abs(cf.UpVector.Y)*size.Y+math.abs(cf.LookVector.Y)*size.Z
+   local z=math.abs(cf.RightVector.Z)*size.X+math.abs(cf.UpVector.Z)*size.Y+math.abs(cf.LookVector.Z)*size.Z
+   return Vector3.new(x,y,z)
+  end
+  -- The current trunk collision cylinders have local X pointing UP.
+  local diameter=math.max(extents(trunk).X,extents(trunk).Z)
+  tree:ScaleTo(tree:GetScale()*3.6/math.max(0.1,diameter))
+  trunk=tree:FindFirstChild("TreeTrunkCollision",true)
+  local trunkBottom=trunk.Position-Vector3.new(0,extents(trunk).Y/2,0)
+  local target=(frame*CFrame.new(-10,0,-5)).Position
+  tree:PivotTo(tree:GetPivot()+(target-trunkBottom));tree.Parent=stage
+  slot(1,"Ch1_ReachOut",Vector3.new(-3,0,5),Vector3.new(0.15,0,1))
+  slot(2,"Ch1_SitExhausted",Vector3.new(-7,0,1),Vector3.zAxis,{RootHeightRig=0.65})
+  slot(3,"Ch1_ClimbTree",Vector3.new(-10,0,-3.2),-Vector3.zAxis,{SurfaceDistanceRig=0.8})
+  slot(4,"Ch1_Victory",Vector3.new(-3,0,-3),Vector3.zAxis)
+  slot(5,"Ch1_TalkA",Vector3.new(1,0,-2),Vector3.new(0.6,0,1))
+  slot(6,"Ch1_TalkB",Vector3.new(4,0,-2),Vector3.new(-0.6,0,1))
+ else
+  local vehicles=exterior:FindFirstChild("Vehicles")
+  local source=vehicles and (vehicles:FindFirstChild("RustedAmbulance") or vehicles:FindFirstChild("AbandonedSedan"))
+  local vehicle
+  if source then
+   vehicle=source:Clone();vehicle.Name="OverviewAmbulance";sanitize(vehicle)
+   -- Normalize the visible body to a useful staging size without touching the source.
+   local cf,size=vehicle:GetBoundingBox();vehicle:ScaleTo(vehicle:GetScale()*16/math.max(size.X,size.Z))
+   cf,size=vehicle:GetBoundingBox()
+   local desired=frame*CFrame.new(-9,size.Y/2,-5)*(size.X>size.Z and CFrame.Angles(0,math.pi/2,0) or CFrame.identity)
+   vehicle:PivotTo(desired*cf:ToObjectSpace(vehicle:GetPivot()));vehicle.Parent=stage
+  else
+   vehicle=part("AmbulancePlaceholder",Vector3.new(6,6,16),CFrame.new(-9,3,-5),Color3.fromRGB(193,197,189),0.2)
+  end
+  local lo,hi=Vector3.new(math.huge,math.huge,math.huge),Vector3.new(-math.huge,-math.huge,-math.huge)
+  local pieces=vehicle:IsA("BasePart") and {vehicle} or vehicle:GetDescendants()
+  for _,p in pieces do if p:IsA("BasePart") then
+   for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
+    local v=frame:PointToObjectSpace(p.CFrame:PointToWorldSpace(p.Size*Vector3.new(x,y,z)/2))
+    lo=Vector3.new(math.min(lo.X,v.X),math.min(lo.Y,v.Y),math.min(lo.Z,v.Z))
+    hi=Vector3.new(math.max(hi.X,v.X),math.max(hi.Y,v.Y),math.max(hi.Z,v.Z))
+   end end end
+  end end
+  local rear=hi.Z;local side=hi.X;local centerX=(lo.X+hi.X)/2
+  -- Dedicated rear bumper at the animation's hip height. The local scene adjusts
+  -- it for the actual seated avatar's scale, keeping its feet at floor level.
+  part("OverviewRearBumper",Vector3.new(hi.X-lo.X+0.5,0.35,1.3),CFrame.new(centerX,1.9*1.4-0.175,rear+0.3),Color3.fromRGB(60,65,65))
+  slot(1,"Ch2_Wave",Vector3.new(-2,0,6),Vector3.zAxis)
+  slot(2,"Ch2_ClimbAmbulance",Vector3.new(side,0,-4),-Vector3.xAxis,{SurfaceDistanceRig=0.8})
+  slot(3,"Ch2_SitBumper",Vector3.new(centerX,0,rear+0.8),Vector3.zAxis,{RootHeightRig=1.9,Bumper=true})
+  slot(4,"Ch2_HoldVial",Vector3.new(-3,0,-2),Vector3.zAxis)
+  slot(5,"Ch2_HandsOnKnees",Vector3.new(1,0,1),Vector3.zAxis)
+  slot(6,"Ch2_LookBack",Vector3.new(3,0,-4),Vector3.new(-0.6,0,-1))
+ end
+ local camera=part("OverviewCamera",Vector3.one,CFrame.lookAt(Vector3.new(4,8,29),Vector3.new(4,3,-3)),nil,1)
+ camera:SetAttribute("FieldOfView",62)
+ local fill=part("OverviewFill",Vector3.one,CFrame.new(-3,7,10),nil,1)
+ local light=Instance.new("PointLight");light.Color=Color3.fromRGB(255,222,186);light.Brightness=1.5;light.Range=52;light.Shadows=true;light.Parent=fill
+ stage:SetAttribute("A7_Revision","HideAnims_20261118")
+ stage:SetAttribute("BaseFrame",frame)
+ stage.Parent=RS
+ return stage
+end
+
+end)()
+
+-- No source changes occur before ALL source/path checks above pass.
+local backups=SS:FindFirstChild("A7_Backups_20261118")
+if not backups then backups=Instance.new("Folder");backups.Name="A7_Backups_20261118";backups.Parent=SS end
+for _,e in edits do
+ local name=e.target.Name.."_BeforeHideAnims"
+ local previous=backups:FindFirstChild(name)
+ assert(not previous or previous:GetAttribute("A7_OriginalPath")==e.path,"Backup name collision: "..name)
+end
+-- Clone EVERY existing script to be changed BEFORE changing any script.
+for _,e in edits do
+ local name=e.target.Name.."_BeforeHideAnims"
+ if not backups:FindFirstChild(name) then
+  local copy=e.target:Clone();assert(copy,"Script must be Archivable: "..e.path)
+  copy.Name=name;copy:SetAttribute("A7_OriginalPath",e.path)
+  if copy:IsA("BaseScript") then copy.Disabled=true end
+  copy.Parent=backups
+ end
+end
+
+local scene=buildStage(2)
+
+for _,c in creations do
+ local instance=Instance.new(c.class);instance.Name=c.name;instance.Source=c.source
+ instance:SetAttribute("A7_Revision",revision);instance.Parent=c.parent
+end
+for _,e in edits do e.target.Source=e.source;e.target:SetAttribute("A7_Revision",revision) end
+
+print("[A7] Applied Apply_Ch2_Overview.luau; original scripts are in ServerStorage.A7_Backups_20261118")
+
+end
+]]></ProtectedString></Properties></Item></roblox>

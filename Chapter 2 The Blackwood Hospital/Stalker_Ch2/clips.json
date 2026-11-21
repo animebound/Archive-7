@@ -1,0 +1,129 @@
+{
+ "Walk": {
+  "length": 1.6,
+  "frames": 49,
+  "looped": true,
+  "markers": {}
+ },
+ "CrawlSprint": {
+  "length": 0.67,
+  "frames": 21,
+  "looped": true,
+  "markers": {}
+ },
+ "LookClick": {
+  "length": 4.2,
+  "frames": 127,
+  "looped": true,
+  "markers": {
+   "Click": [
+    0.63,
+    0.73,
+    0.87,
+    1.47,
+    1.57,
+    2.27,
+    2.37,
+    2.5,
+    3.07,
+    3.17
+   ]
+  }
+ },
+ "Peek": {
+  "length": 5.0,
+  "frames": 151,
+  "looped": false,
+  "markers": {
+   "FingersL": [
+    0.73
+   ],
+   "FingersR": [
+    1.33
+   ],
+   "Pull": [
+    1.9
+   ],
+   "HeadOut": [
+    2.6
+   ],
+   "Click": [
+    3.93,
+    4.07
+   ],
+   "Spotted": [
+    4.33
+   ]
+  }
+ },
+ "Slash": {
+  "length": 1.27,
+  "frames": 39,
+  "looped": false,
+  "markers": {
+   "Hit": [
+    0.47
+   ]
+  }
+ },
+ "ClosetSmash": {
+  "length": 5.7,
+  "frames": 172,
+  "looped": false,
+  "markers": {
+   "DoorsOpen": [
+    0.73
+   ],
+   "Grab": [
+    1.87
+   ],
+   "Throw": [
+    2.93
+   ],
+   "Scream": [
+    3.73
+   ]
+  }
+ },
+ "Pierce": {
+  "length": 1.7,
+  "frames": 52,
+  "looped": false,
+  "markers": {
+   "Rear": [
+    0.3
+   ],
+   "Impact": [
+    0.53
+   ],
+   "Release": [
+    1.07
+   ]
+  }
+ },
+ "CeilingCrawl": {
+  "length": 1.47,
+  "frames": 45,
+  "looped": true,
+  "markers": {}
+ },
+ "BedRip": {
+  "length": 2.1,
+  "frames": 64,
+  "looped": false,
+  "markers": {
+   "Reach": [
+    0.7
+   ],
+   "Grab": [
+    1.23
+   ],
+   "Yank": [
+    1.4
+   ],
+   "DragEnd": [
+    1.97
+   ]
+  }
+ }
+}

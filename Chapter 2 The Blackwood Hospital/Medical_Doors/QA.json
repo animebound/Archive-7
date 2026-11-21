@@ -1,0 +1,66 @@
+{
+  "fbx_roundtrip": [
+    {
+      "asset": "A7_Door01_Mint_Ward",
+      "mesh_count": 3,
+      "triangles": 3281,
+      "raw_fbx_unit_scale": 1.0,
+      "stud_bounds": [
+        5.4,
+        0.945,
+        8.845
+      ],
+      "hinges": 1,
+      "uv_layers": 1,
+      "embedded_pbr_maps": 4,
+      "status": "pass"
+    },
+    {
+      "asset": "A7_Door02_Grey_Double",
+      "mesh_count": 5,
+      "triangles": 4872,
+      "raw_fbx_unit_scale": 1.0,
+      "stud_bounds": [
+        8.4,
+        0.72,
+        8.845
+      ],
+      "hinges": 2,
+      "uv_layers": 1,
+      "embedded_pbr_maps": 4,
+      "status": "pass"
+    },
+    {
+      "asset": "A7_Door03_Mint_Unequal",
+      "mesh_count": 4,
+      "triangles": 3389,
+      "raw_fbx_unit_scale": 1.0,
+      "stud_bounds": [
+        7.6,
+        0.72,
+        8.845
+      ],
+      "hinges": 2,
+      "uv_layers": 1,
+      "embedded_pbr_maps": 4,
+      "status": "pass"
+    },
+    {
+      "asset": "A7_Door04_Oak_Fire",
+      "mesh_count": 4,
+      "triangles": 3341,
+      "raw_fbx_unit_scale": 1.0,
+      "stud_bounds": [
+        7.6,
+        0.858,
+        8.845
+      ],
+      "hinges": 1,
+      "uv_layers": 1,
+      "embedded_pbr_maps": 4,
+      "status": "pass"
+    }
+  ],
+  "missing_texture_files": [],
+  "method": "Static Blender FBX reimport; raw centimeter coordinates checked as studs. No Roblox playtest."
+}

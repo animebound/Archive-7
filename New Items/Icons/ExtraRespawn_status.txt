@@ -1,0 +1,1 @@
+DONE: Icons\ExtraRespawn_v2.png - 512x512 gold +1 revive medallion in the original VIP frame, visually checked against VIP and 2x_Perks.

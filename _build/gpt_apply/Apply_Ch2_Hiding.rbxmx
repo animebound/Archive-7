@@ -1,0 +1,604 @@
+<roblox version="4"><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">Apply_Ch2_Hiding</string><ProtectedString name="Source"><![CDATA[return function()
+-- A7 reviewed apply script. Paste the WHOLE file in the matching Edit-mode command bar.
+assert(not game:GetService("RunService"):IsRunning(),"Stop Play and run in Edit mode")
+assert(game.PlaceId==93577414058494,"Wrong chapter place")
+local SS=game:GetService("ServerStorage")
+local RS=game:GetService("ReplicatedStorage")
+local SPS=game:GetService("StarterPlayer").StarterPlayerScripts
+local revision="HideAnims_20261118"
+local function resolve(path)
+ local at=game
+ for name in path:gmatch("[^.]+") do at=assert(at:FindFirstChild(name),"Missing instance: "..path) end
+ return at
+end
+local function normalized(source) return source:gsub("\r\n","\n"):gsub("\n+$","") end
+local edits={}
+local function fingerprint(source)
+ local h=5381
+ for i=1,#source do h=(h*33+source:byte(i))%4294967296 end
+ return h
+end
+local function plan(path,expectedLength,expectedHash,hunks)
+ local target=resolve(path)
+ assert(target:IsA("LuaSourceContainer"),"Expected script: "..path)
+ local source=normalized(target.Source)
+ assert(#source==expectedLength and fingerprint(source)==expectedHash,"Source changed since inspection; review before applying: "..path)
+ -- Byte offsets refer to the original normalized source. Work backward so
+ -- earlier offsets remain valid; verify each exact old slice before replacing.
+ for i=#hunks,1,-1 do
+  local h=hunks[i]
+  assert(source:sub(h.at,h.at+#h.old-1)==h.old,"Patch context mismatch: "..path)
+  source=source:sub(1,h.at-1)..h.new..source:sub(h.at+#h.old)
+ end
+ table.insert(edits,{target=target,source=source,path=path})
+end
+local creations={}
+local function createPlan(parent,name,class,source)
+ assert(not parent:FindFirstChild(name),"Instance already exists: "..parent:GetFullName().."."..name)
+ table.insert(creations,{parent=parent,name=name,class=class,source=source})
+end
+
+plan("ServerStorage.Chapter2Threat",17186,142229700,{
+{at=6571,old=[=[-- tucked away: invisible to everyone else and nobody bumps into you
+local function setHidden(char, on)
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			if on then
+				if d:GetAttribute("A7_T") == nil then d:SetAttribute("A7_T", d.Transparency) end
+				d.Transparency = 1
+				if d:IsA("BasePart") then
+					if d:GetAttribute("A7_G") == nil then d:SetAttribute("A7_G", d.CollisionGroup) end
+					d.CollisionGroup = "A7_Hidden"
+				end
+			elseif d:GetAttribute("A7_T") ~= nil then
+				d.Transparency = d:GetAttribute("A7_T"); d:SetAttribute("A7_T", nil)
+				if d:IsA("BasePart") then d.CollisionGroup = d:GetAttribute("A7_G") or "Default"; d:SetAttribute("A7_G", nil) end
+			end
+		end
+	end
+end
+
+-- Nov 16: a soft spring creak / scrape as you slide under a bed (or into a wardrobe) and back out; nearby players hear it
+local function hideSound(spot, out)
+	local host = spot and spot.model and spot.model:FindFirstChildWhichIsA("BasePart", true)
+	if not host then return end
+	local s = Instance.new("Sound")
+	s.SoundId = spot.kind == "Bed" and "rbxassetid://118045282328349" or "rbxassetid://9120839174" -- wood creak / door creak squeak
+	s.Volume = 0.45; s.PlaybackSpeed = (out and 1.15 or 0.9) * (0.95 + math.random() * 0.1)
+	s.RollOffMode = Enum.RollOffMode.InverseTapered; s.RollOffMinDistance = 5; s.RollOffMaxDistance = 40
+	s.Parent = host; s:Play()
+	game:GetService("Debris"):AddItem(s, 3)
+end
+
+function M.hide(plr, spot)
+ if not spot or (spot.kind~="Bed" and spot.kind~="Wardrobe") or not require(game.ServerStorage:WaitForChild("Chapter2BedRules")).IsUsable(spot.model) then return end
+	if spot.occupant or not M.canAct(plr) then return false end
+	local h, r = M.hum(plr), M.root(plr)
+	if not (h and r) then return false end
+	h:UnequipTools()
+	spot.occupant = plr
+	if spot.prompt then spot.prompt.Enabled = false end
+	r.Anchored = true
+	r.AssemblyLinearVelocity = Vector3.zero
+	plr:SetAttribute("A7_ServerTeleportAt", workspace:GetServerTimeNow()) -- the game moves you: not a speed hack
+	-- Nov 16: under a bed you LIE PRONE on the floor (along the bed, face down, head toward the side you crawled in from);
+	-- the limbs are posed by Chapter2HidePose on every client. Like the wardrobe, the body stays visible through the gap.
+	if spot.kind == "Bed" then
+		local front = spot.front or Vector3.new(0, 0, -1)
+		local along = Vector3.new(-front.Z, 0, front.X)
+		local base = spot.center
+		plr.Character:PivotTo(CFrame.lookAt(base, base + along) * CFrame.new(0, 0.62, 0) * CFrame.Angles(-math.pi / 2, 0, 0))
+	else
+		plr.Character:PivotTo(spot.inside)
+	end
+	setHidden(plr.Character, true)
+    -- Keep wardrobe / bed occupants visible through the gap to other players.
+    -- Retain the hidden collision group so entering/exiting cannot push the furniture.
+    if spot.kind == "Wardrobe" or spot.kind == "Bed" then
+        for _,part in ipairs(plr.Character:GetDescendants()) do
+            if (part:IsA("BasePart") or part:IsA("Decal")) and part:GetAttribute("A7_T") ~= nil then
+                part.Transparency = part:GetAttribute("A7_T")
+            end
+        end
+    end
+	plr:SetAttribute("A7_HideSince",workspace:GetServerTimeNow())
+	plr:SetAttribute("A7_HidePressure",0)
+	plr:SetAttribute("A7_Breath", 1)
+	plr:SetAttribute("A7_HoldingBreath", false)
+	plr:SetAttribute("A7_Checked", false)
+	plr:SetAttribute("A7_HidePeek", spot.peek)
+	plr:SetAttribute("A7_Hiding", spot.kind)
+	pcall(hideSound, spot, false)
+	for _, fn in ipairs(hideFns) do task.spawn(fn, plr, spot) end
+	return true
+end
+
+function M.unhide(plr)
+	local spot = M.spotOf(plr)
+	if spot then
+		spot.occupant = nil
+		if spot.prompt then spot.prompt.Enabled = true end
+		pcall(hideSound, spot, true)
+	end
+	for _, a in ipairs({"A7_Hiding", "A7_HidePeek", "A7_HoldingBreath", "A7_Checked", "A7_HideSince", "A7_HidePressure"}) do plr:SetAttribute(a, nil) end
+	local char, h, r = plr.Character, M.hum(plr), M.root(plr)
+	if char and r then
+		plr:SetAttribute("A7_ServerTeleportAt", workspace:GetServerTimeNow())
+  if spot and h and h.Health>0 then
+   local exit=spot.exit+Vector3.new(0,M.standHeight(h),0)
+   local forward=exit.LookVector*Vector3.new(1,0,1)
+   if forward.Magnitude<0.01 then forward=Vector3.new(0,0,-1) end
+   char:PivotTo(CFrame.lookAt(exit.Position,exit.Position+forward.Unit))
+  end
+  r.AssemblyLinearVelocity=Vector3.zero;r.AssemblyAngularVelocity=Vector3.zero
+  setHidden(char,false)
+  if h and h.Health>0 and not plr:GetAttribute("A7_Downed") then
+   h.PlatformStand=false;h.Sit=false;h.AutoRotate=true
+  end
+  r.Anchored=false
+  if h and h.Health>0 and not plr:GetAttribute("A7_Downed") then h:ChangeState(Enum.HumanoidStateType.GettingUp) end
+	end
+	return spot
+end
+]=],new=[=[-- A7 authored animation hiding; callbacks / spot registry above stay compatible.
+require(script.Parent:WaitForChild("A7HideMotion")).install(M,hideFns,2)
+]=]}
+})
+
+plan("ServerScriptService.Chapter2Survival",18931,383573067,{
+{at=7317,old=[=[		Threat.unhide(plr)
+]=],new=[=[		Threat.leave(plr)
+]=]},
+{at=10539,old=[=[]=],new=[=[ Threat.unhide(plr)
+]=]},
+{at=15732,old=[=[		if plr:GetAttribute("A7_Hiding") then
+]=],new=[=[		if plr:GetAttribute("A7_Hiding") and plr:GetAttribute("A7_HidePhase")=="Idle" then
+]=]},
+{at=16308,old=[=[				if now>=(damageAt[plr] or now+2) then
+					damageAt[plr]=now+2
+					Threat.hurt(plr,5,"Suffocation")
+				end
+]=],new=[=[				-- Breath depletion can expose you; it never damages health.
+]=]},
+{at=16945,old=[=[			if age>=limit then
+				local spot=Threat.unhide(plr)
+				rehideAt[plr]=os.clock()+4
+				Game.hint(plr,"You cannot stay hidden any longer.")
+				net.StalkerFx:FireClient(plr,"Gasp")
+				Threat.noise(spot and spot.center or (r and r.Position) or Vector3.zero,GASP_NOISE,plr)
+			end
+]=],new=[=[			if age>=limit then Threat.kickOut(plr) end
+]=]}
+})
+
+plan("ServerStorage.Chapter2Heartbeat",4839,3895092538,{
+{at=878,old=[=[ return 1+closeness*(Config.HeartbeatNearSpeed-1),distance
+]=],new=[=[ local pressure=math.clamp(player:GetAttribute("A7_HidePressure") or 0,0,1)
+ return (1+closeness*(Config.HeartbeatNearSpeed-1))*(1+0.65*pressure),distance
+]=]},
+{at=3300,old=[=[ if not player:GetAttribute("A7_Hiding") then M.clear(player);return end
+]=],new=[=[ if not player:GetAttribute("A7_Hiding") or player:GetAttribute("A7_HidePhase")~="Idle" then M.clear(player);return end
+]=]}
+})
+
+plan("StarterPlayer.StarterPlayerScripts.Chapter2SurvivalClient",26475,824846675,{
+{at=20038,old=[=[		local d = UIS:GetMouseDelta() + touchDelta * 0.6
+]=],new=[=[		local d = player:GetAttribute("A7_HideAnimating") and Vector2.zero or (UIS:GetMouseDelta() + touchDelta * 0.6)
+]=]},
+{at=20343,old=[=[		cam.CFrame = peek * CFrame.Angles(0, hideYaw, 0) * CFrame.Angles(hidePitch, 0, 0) * shakeCF()
+]=],new=[=[		cam.CFrame = peek * CFrame.Angles(0, hideYaw, 0) * CFrame.Angles(hidePitch, 0, 0) * (player:GetAttribute("A7_HideAnimating") and CFrame.identity or shakeCF())
+]=]}
+})
+
+plan("StarterPlayer.StarterPlayerScripts.Chapter2HeartbeatClient",15115,3463607266,{
+{at=11708,old=[=[	if hiding and not broken and not run:GetAttribute("Ended") then
+		localBeat.PlaybackSpeed = rate; localBeat.Volume = (.12 + .12 * math.clamp((rate - 1) / .85, 0, 1)) * Audio.gain("Heartbeat")
+]=],new=[=[	if hiding and not run:GetAttribute("Ended") then
+		local fatigue=math.clamp(player:GetAttribute("A7_HidePressure") or 0,0,1)
+		localBeat.PlaybackSpeed = math.max(rate,1+0.65*fatigue); localBeat.Volume = (.12 + .12 * math.clamp((rate - 1) / .85, 0, 1) + .20*fatigue) * Audio.gain("Heartbeat")
+]=]}
+})
+
+plan("StarterPlayer.StarterPlayerScripts.Chapter2HidePose",2372,4151906363,{
+{at=1,old=[=[-- Hiding under a bed (Nov 16): the server lays the body prone under the bed (Chapter2Threat.hide); this layers the pose on
+-- every client so everyone sees the same thing: chin up looking out, forearms tucked under the head like a commando crawl,
+-- legs straight with the toes pointed, and a slow shallow breath through the back. Pure pose layer: nothing to upload.
+-- The pose fades in / out over ~0.35 s, so sliding under and out reads as a motion, not a snap.
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
+local POSE={ -- degrees about each joint's X / Y / Z
+ Neck={48,0,0}, Waist={6,0,0},
+ LeftShoulder={150,0,-28}, RightShoulder={150,0,28},
+ LeftElbow={-95,0,0}, RightElbow={-95,0,0},
+ LeftWrist={0,0,-20}, RightWrist={0,0,20},
+ LeftHip={0,0,-6}, RightHip={0,0,6},
+ LeftKnee={-4,0,0}, RightKnee={-4,0,0},
+ LeftAnkle={-55,0,0}, RightAnkle={-55,0,0},
+}
+local poses={}
+local function character(p,c)
+ local r={char=c,joints={},blend=0,last={}}
+ poses[p]=r
+ local function joint(m)
+  if POSE[m.Name] and (m:IsA("Motor6D") or m:IsA("AnimationConstraint")) then r.joints[m]=POSE[m.Name] end
+ end
+ for _,m in c:GetDescendants() do joint(m) end
+ c.DescendantAdded:Connect(joint)
+end
+local function watch(p)
+ p.CharacterAdded:Connect(function(c) character(p,c) end)
+ if p.Character then character(p,p.Character) end
+end
+Players.PlayerAdded:Connect(watch)
+for _,p in Players:GetPlayers() do watch(p) end
+Players.PlayerRemoving:Connect(function(p) poses[p]=nil end)
+RunService.PreAnimation:Connect(function()
+ for _,r in poses do
+  for m,offset in r.last do if m.Parent then m.Transform=offset:Inverse()*m.Transform end end
+  table.clear(r.last)
+ end
+end)
+RunService.PreSimulation:Connect(function(dt)
+ local t=os.clock()
+ for p,r in poses do
+  local h=r.char:FindFirstChildOfClass("Humanoid")
+  local on=p:GetAttribute("A7_Hiding")=="Bed" and h and h.Health>0
+  r.blend+=((on and 1 or 0)-r.blend)*math.min(1,dt*7)
+  if r.blend<0.002 then continue end
+  local k=r.blend*r.blend*(3-2*r.blend) -- eased in and out
+  local breath=math.sin(t*1.6)*0.6 -- degrees: a slow shallow breath
+  for m,a in r.joints do
+   if m.Parent then
+    local x=a[1]+(m.Name=="Waist" and breath or 0)
+    local offset=CFrame.Angles(math.rad(x)*k,math.rad(a[2])*k,math.rad(a[3])*k)
+    m.Transform=offset*m.Transform
+    r.last[m]=offset
+   end
+  end
+ end
+end)]=],new=[=[-- Replaced by server-replicated authored Bed_* animations in A7HideMotion.]=]}
+})
+
+createPlan(SS,"A7HideMotion","ModuleScript",[=[-- Installed in ServerStorage by either chapter's hiding apply script.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+local Motion = {}
+local DURATION = {Closet_Enter=1.4, Closet_Exit=1.7, Closet_KickedOut=3.4, Bed_Enter=1.3, Bed_Exit=1.8, Bed_KickedOut=2.6}
+local function flat(v) return Vector3.new(v.X,0,v.Z) end
+local function scaleOf(char)
+ local torso=char:FindFirstChild("LowerTorso")
+ return torso and math.clamp(torso.Size.Y/0.4007,0.3,4) or char:GetScale()
+end
+local function floorAt(position,exclude,fallback)
+ local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude
+ rp.FilterDescendantsInstances=exclude;rp.RespectCanCollide=true
+ local hit=workspace:Raycast(position+Vector3.new(0,3,0),Vector3.new(0,-10,0),rp)
+ return hit and hit.Normal.Y>0.65 and hit.Position.Y or fallback
+end
+-- GetBoundingBox uses the model's orientation, not world X/Z. Prefer the mattress
+-- over a canopy/backrest when determining the bed's long side.
+local function bedBounds(model)
+ local best,area=nil,0
+ for _,p in model:GetDescendants() do
+  if p:IsA("BasePart") and p.Name:lower():find("mattress") then
+   local a=p.Size.X*p.Size.Z
+   if a>area and math.abs(p.CFrame.UpVector.Y)>0.85 then best,area=p,a end
+  end
+ end
+ if best then return best.CFrame,best.Size end
+ return model:GetBoundingBox()
+end
+local function wardrobeFront(spot)
+ local floor=spot.model:FindFirstChild("InteriorFloor",true)
+ local center=floor and floor.Position or spot.center
+ local doors={}
+ for _,p in spot.model:GetDescendants() do
+  if p:IsA("BasePart") and p.Name=="InsetPanelDoor" then table.insert(doors,p) end
+ end
+ local outward=flat(spot.front or spot.peek.LookVector)
+ if #doors==2 then
+  local doorCenter=(doors[1].Position+doors[2].Position)/2
+  local delta=flat(doorCenter-center)
+  if delta.Magnitude>0.1 then outward=delta.Unit end
+ end
+ if outward.Magnitude<0.1 then outward=Vector3.new(0,0,-1) end
+ return center,outward.Unit,doors
+end
+local function standPoint(M,plr,spot,s)
+ local center,front,half
+ if spot.kind=="Wardrobe" then
+  center,front=wardrobeFront(spot)
+  half=0
+ else
+  local cf,size=bedBounds(spot.model)
+  center=Vector3.new(cf.X,spot.center.Y,cf.Z)
+  -- Claude: crawl in lengthwise from the FOOT end (hide animations are authored that way)
+  local axis=flat(size.X>=size.Z and cf.RightVector or cf.LookVector).Unit
+  half=math.max(size.X,size.Z)/2
+  local mcf=spot.model:GetBoundingBox()
+  local off=flat(mcf.Position-cf.Position):Dot(axis)
+  if math.abs(off)>0.15 then front=off>0 and -axis or axis
+  else local preferred=flat(spot.front or axis);front=axis:Dot(preferred)>=0 and axis or -axis end
+  local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={plr.Character,spot.model};rp.RespectCanCollide=true
+  local from=center+Vector3.new(0,1.5*s,0)
+  if workspace:Raycast(from+front*half,front*(1.6*s),rp) and not workspace:Raycast(from-front*half,-front*(1.6*s),rp) then front=-front end
+ end
+ local distance=spot.kind=="Wardrobe" and 3.6*s or half+1.0*s
+ local p=Vector3.new(center.X,spot.center.Y,center.Z)+front*distance
+ local y=floorAt(p,{plr.Character,spot.model},spot.center.Y)
+ local foot=Vector3.new(p.X,y,p.Z)
+ local floorCF=CFrame.lookAt(foot,foot-front)
+ -- Stash the floor frame per avatar scale; HRP sits at the normal standing height.
+ spot.StandPoint=floorCF;spot.model:SetAttribute("A7_StandPoint",floorCF)
+ spot.model:SetAttribute("A7_StandPointScale",s)
+ return floorCF+Vector3.new(0,M.standHeight(M.hum(plr)),0)
+end
+local doorStates=setmetatable({},{__mode="k"})
+local function doorRig(spot)
+ local existing=doorStates[spot.model];if existing then return existing end
+ local _,front,doors=wardrobeFront(spot)
+ local states={};doorStates[spot.model]=states
+ if #doors~=2 then warn("[A7Hide] Expected two InsetPanelDoor leaves: "..spot.model:GetFullName());return states end
+ local midpoint=(doors[1].Position+doors[2].Position)/2
+ for _,door in doors do
+  local sign=(door.Position-midpoint):Dot(door.CFrame.RightVector)>=0 and 1 or -1
+  local hinge=door.CFrame*CFrame.new(sign*door.Size.X/2,0,0)
+  local inner=door.Position-hinge.Position
+  local positive=CFrame.Angles(0,0.01,0):VectorToWorldSpace(inner)-inner
+  local swingSign=positive:Dot(front)>0 and 1 or -1
+  local state={hinge=hinge,sign=swingSign,parts={},angle=Instance.new("NumberValue")}
+  state.angle.Value=0
+  state.parts[door]=hinge:ToObjectSpace(door.CFrame)
+  -- These details are independent anchored parts in the current wardrobes.
+  for _,p in spot.model:GetDescendants() do
+   if p:IsA("BasePart") and (p.Name=="RaisedDoorMoulding" or p.Name=="RecessedDoorField" or p.Name=="BrassDoorKnob") then
+    local nearest=(p.Position-door.Position).Magnitude<=(p.Position-(door==doors[1] and doors[2] or doors[1]).Position).Magnitude
+    if nearest then state.parts[p]=hinge:ToObjectSpace(p.CFrame) end
+   end
+  end
+  state.angle.Changed:Connect(function(angle)
+   local pivot=hinge*CFrame.Angles(0,math.rad(angle*state.sign),0)
+   for p,relative in state.parts do if p.Parent then p.CFrame=pivot*relative end end
+  end)
+  table.insert(states,state)
+ end
+ spot.model.Destroying:Connect(function()
+  for _,state in states do if state.tween then state.tween:Cancel() end;state.angle:Destroy() end
+  doorStates[spot.model]=nil
+ end)
+ return states
+end
+local function doors(spot,angle,duration)
+ if spot.kind~="Wardrobe" or not spot.model.Parent then return end
+ for _,state in doorRig(spot) do
+  if state.tween then state.tween:Cancel() end
+  state.tween=TweenService:Create(state.angle,TweenInfo.new(duration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Value=angle})
+  state.tween:Play()
+ end
+end
+local function slam(spot)
+ local root=workspace:FindFirstChild("Sounds")
+ local source=root and (root:FindFirstChild("door-slam") or root:FindFirstChild("Door Creak Close"))
+ local host=spot.model:FindFirstChildWhichIsA("BasePart",true)
+ if source and source:IsA("Sound") and host then
+  local sound=source:Clone();sound.Name="A7_HideDoorSlam";sound.Looped=false
+  sound.Volume=math.max(1,sound.Volume);sound.RollOffMinDistance=7;sound.RollOffMaxDistance=85
+  sound.Parent=host;sound:Play();Debris:AddItem(sound,8)
+ else warn("[A7Hide] No existing door slam sound found") end
+end
+function Motion.install(M,hideFns,chapter)
+ local sessions,locks={},{}
+ local run=RS:WaitForChild("Chapter"..chapter.."Run")
+ local function warning(plr) plr:SetAttribute("A7_HideWarningAt",workspace:GetServerTimeNow()) end
+ local function phase(plr,name) plr:SetAttribute("A7_HidePhase",name);plr:SetAttribute("A7_HideAnimating",name~="Idle" and name~=nil or nil) end
+ local function disconnect(s)
+  for _,c in s.connections do c:Disconnect() end;table.clear(s.connections)
+ end
+ local function clear(plr,s,offset)
+  if sessions[plr]~=s then return end
+  sessions[plr]=nil;disconnect(s)
+  -- Root offset and Stop(0) occur without yielding, in the same server frame.
+  if s.root.Parent and plr.Character==s.char then
+   plr:SetAttribute("A7_ServerTeleportAt",workspace:GetServerTimeNow())
+   s.root.CFrame=s.stand*CFrame.new(0,0,(offset or 0)*s.scale)
+  end
+  for _,track in s.tracks do track:Stop(0);track:Destroy() end
+  if s.root.Parent then s.root.Anchored=s.anchored;s.root.AssemblyLinearVelocity=Vector3.zero;s.root.AssemblyAngularVelocity=Vector3.zero end
+  for part,collide in s.collisions do if part.Parent then part.CanCollide=collide end end
+  if s.hum.Parent then s.hum.AutoRotate=s.autoRotate end
+  if s.spot.occupant==plr then s.spot.occupant=nil;if s.spot.prompt then s.spot.prompt.Enabled=true end end
+  for _,a in {"A7_Hiding","A7_HidePeek","A7_HoldingBreath","A7_Checked","A7_HideSince","A7_HidePressure","A7_HideStand"} do plr:SetAttribute(a,nil) end
+  phase(plr,nil)
+  doors(s.spot,0,0.12)
+ end
+ local function play(plr,s,suffix,done)
+  local track=s.tracks[suffix]
+  if not track then clear(plr,s);return end
+  if s.active then s.active:Stop(0) end
+  s.active=track
+  local prefix=s.spot.kind=="Wardrobe" and "Closet_" or "Bed_"
+  local duration=DURATION[prefix..suffix]
+  local seen={}
+  local function marker(name)
+   if sessions[plr]~=s or s.active~=track or seen[name] then return end;seen[name]=true
+   if name=="DoorsOpen" then doors(s.spot,95,0.25)
+   elseif name=="DoorsClose" then doors(s.spot,0,0.3)
+   elseif name=="Kick" then doors(s.spot,110,0.12)
+   elseif name=="DoorsSlam" then doors(s.spot,0,0.12);slam(s.spot)
+   elseif name=="Shove" then M.noise(s.spot.center,18,plr) end
+  end
+  local markerConnections={}
+  for _,name in {"DoorsOpen","DoorsClose","Kick","DoorsSlam","Shove"} do table.insert(markerConnections,track:GetMarkerReachedSignal(name):Connect(function() marker(name) end)) end
+  -- Loop even the one-shots internally: natural track teardown cannot reset the
+  -- body before our explicit root transfer + Stop(0). We stop on the final step.
+  track.Looped=true;track.Priority=Enum.AnimationPriority.Action4
+  track:Play(0,1,1)
+  if suffix=="Enter" and s.spot.kind=="Wardrobe" then
+   -- Studio/engine versions may omit a marker at exactly time zero.
+   marker("DoorsOpen")
+  end
+  if not duration then return end
+  local elapsed=0
+  local c;c=RunService.PreSimulation:Connect(function(dt)
+   if sessions[plr]~=s or s.active~=track then c:Disconnect();for _,mc in markerConnections do mc:Disconnect() end;return end
+   elapsed+=dt
+   if elapsed+1/240>=duration then
+    c:Disconnect();for _,mc in markerConnections do mc:Disconnect() end
+    done()
+   end
+  end)
+  table.insert(s.connections,c)
+  for _,mc in markerConnections do table.insert(s.connections,mc) end
+ end
+ function M.hide(plr,spot)
+  if not spot or not spot.model or not spot.model:IsDescendantOf(workspace) then return false end
+  if locks[plr] and (locks[plr][spot.model] or 0)>workspace:GetServerTimeNow() then warning(plr);return false end
+  if sessions[plr] or M.spotOf(plr) or spot.occupant or not M.canAct(plr) or run:GetAttribute("Ended") then return false end
+  if chapter==2 and not require(game.ServerStorage.Chapter2BedRules).IsUsable(spot.model) then return false end
+  local h,r=M.hum(plr),M.root(plr)
+  if not h or not r or h.Health<=0 then return false end
+  if spot.prompt and (r.Position-spot.prompt.Parent.WorldPosition).Magnitude>spot.prompt.MaxActivationDistance+3 then return false end
+  local folder=RS:FindFirstChild("A7HideAnims")
+  local prefix=spot.kind=="Wardrobe" and "Closet_" or "Bed_"
+  local animator=h:FindFirstChildOfClass("Animator") or Instance.new("Animator",h)
+  local tracks={}
+  for _,name in {"Enter","Idle","Exit","KickedOut"} do
+   local animation=folder and folder:FindFirstChild(prefix..name)
+   if not animation or not animation:IsA("Animation") or animation.AnimationId=="" then
+    for _,t in tracks do t:Destroy() end;warn("[A7Hide] Missing Animation "..prefix..name);return false
+   end
+   local ok,track=pcall(animator.LoadAnimation,animator,animation)
+   if not ok then for _,t in tracks do t:Destroy() end;warn(track);return false end
+   tracks[name]=track
+  end
+  local s={char=plr.Character,hum=h,root=r,spot=spot,scale=scaleOf(plr.Character),tracks=tracks,connections={},collisions={},anchored=r.Anchored,autoRotate=h.AutoRotate}
+  s.stand=standPoint(M,plr,spot,s.scale)
+  sessions[plr]=s;spot.occupant=plr;if spot.prompt then spot.prompt.Enabled=false end
+  local function collision(p) if p:IsA("BasePart") then s.collisions[p]=p.CanCollide;p.CanCollide=false end end
+  for _,p in s.char:GetDescendants() do collision(p) end
+  table.insert(s.connections,s.char.DescendantAdded:Connect(collision))
+  table.insert(s.connections,h.Died:Connect(function() clear(plr,s) end))
+  table.insert(s.connections,spot.model.Destroying:Connect(function() clear(plr,s) end))
+  h:UnequipTools();h.AutoRotate=false;r.Anchored=true;r.AssemblyLinearVelocity=Vector3.zero;r.AssemblyAngularVelocity=Vector3.zero
+  plr:SetAttribute("A7_ServerTeleportAt",workspace:GetServerTimeNow());r.CFrame=s.stand
+  plr:SetAttribute("A7_HideStand",s.stand);plr:SetAttribute("A7_HideSince",workspace:GetServerTimeNow());plr:SetAttribute("A7_HidePressure",0)
+  plr:SetAttribute("A7_Breath",1);plr:SetAttribute("A7_HoldingBreath",false);plr:SetAttribute("A7_Checked",false)
+  plr:SetAttribute("A7_HidePeek",spot.peek);phase(plr,"Enter");plr:SetAttribute("A7_Hiding",spot.kind)
+  for _,fn in hideFns do task.spawn(fn,plr,spot) end
+  -- Wait for animation assets before starting the contract clock; occupancy and
+  -- input are already reserved. Fail safely rather than lock an avatar forever.
+  task.spawn(function()
+   local deadline=os.clock()+6
+   while sessions[plr]==s and (tracks.Enter.Length==0 or tracks.Idle.Length==0 or tracks.Exit.Length==0 or tracks.KickedOut.Length==0) and os.clock()<deadline do task.wait(0.05) end
+   if sessions[plr]~=s then return end
+   for name,t in tracks do if t.Length==0 then warn("[A7Hide] Animation failed to load: "..prefix..name);clear(plr,s);return end end
+   play(plr,s,"Enter",function()
+    if sessions[plr]~=s then return end
+    play(plr,s,"Idle");phase(plr,"Idle");plr:SetAttribute("A7_HideSince",workspace:GetServerTimeNow())
+   end)
+  end)
+  return true
+ end
+ function M.leave(plr)
+  local s=sessions[plr];if not s or plr:GetAttribute("A7_HidePhase")~="Idle" then return false end
+  phase(plr,"Exit");play(plr,s,"Exit",function() clear(plr,s,0) end);return true
+ end
+ function M.kickOut(plr)
+  local s=sessions[plr];if not s or plr:GetAttribute("A7_HidePhase")~="Idle" then return false end
+  locks[plr]=locks[plr] or setmetatable({},{__mode="k"})
+  locks[plr][s.spot.model]=workspace:GetServerTimeNow()+34
+  phase(plr,"KickedOut");warning(plr)
+  play(plr,s,"KickedOut",function()
+   locks[plr][s.spot.model]=workspace:GetServerTimeNow()+30
+   clear(plr,s,s.spot.kind=="Wardrobe" and 1.2 or 2.0)
+  end)
+  return true
+ end
+ -- Immediate release is deliberately retained for the Stalker drag-out, death,
+ -- downing, escape, and ScareHooks roll-out; voluntary Leave uses M.leave.
+ function M.unhide(plr)
+  local s=sessions[plr];local spot=s and s.spot or M.spotOf(plr)
+  if s then clear(plr,s,0)
+  elseif spot then spot.occupant=nil;if spot.prompt then spot.prompt.Enabled=true end end
+  return spot
+ end
+ local function watch(plr)
+  plr.CharacterRemoving:Connect(function() local s=sessions[plr];if s then clear(plr,s) end end)
+ end
+ Players.PlayerAdded:Connect(watch);for _,plr in Players:GetPlayers() do watch(plr) end
+ Players.PlayerRemoving:Connect(function(plr) local s=sessions[plr];if s then clear(plr,s) end;locks[plr]=nil end)
+ run:GetAttributeChangedSignal("Ended"):Connect(function() if run:GetAttribute("Ended") then for plr,s in sessions do clear(plr,s) end end end)
+end
+return Motion
+]=])
+
+createPlan(SPS,"A7HideTransitionClient","LocalScript",[=[local Players=game:GetService("Players")
+local CAS=game:GetService("ContextActionService")
+local TweenService=game:GetService("TweenService")
+local player=Players.LocalPlayer
+local gui=Instance.new("ScreenGui")
+gui.Name="A7_HideWarning";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=1050;gui.Parent=player:WaitForChild("PlayerGui")
+local text=Instance.new("TextLabel")
+text.Name="Warning";text.AnchorPoint=Vector2.new(0.5,1);text.Position=UDim2.fromScale(0.5,0.81)
+text.Size=UDim2.new(0.9,0,0,42);text.BackgroundTransparency=1;text.Text="There's something there..."
+text.Font=Enum.Font.GothamMedium;text.TextSize=23;text.TextColor3=Color3.fromRGB(218,43,52)
+text.TextStrokeColor3=Color3.fromRGB(24,0,0);text.TextStrokeTransparency=1;text.TextTransparency=1;text.Parent=gui
+local constraint=Instance.new("UITextSizeConstraint");constraint.MinTextSize=14;constraint.MaxTextSize=23;constraint.Parent=text
+text.TextScaled=true
+local serial=0;local fade
+player:GetAttributeChangedSignal("A7_HideWarningAt"):Connect(function()
+ serial+=1;local token=serial
+ if fade then fade:Cancel() end
+ text.TextTransparency=1;text.TextStrokeTransparency=1
+ fade=TweenService:Create(text,TweenInfo.new(0.2),{TextTransparency=0,TextStrokeTransparency=0.35});fade:Play()
+ task.delay(2.8,function()
+  if serial~=token then return end
+  fade=TweenService:Create(text,TweenInfo.new(0.2),{TextTransparency=1,TextStrokeTransparency=1});fade:Play()
+ end)
+end)
+local inputs=Enum.PlayerActions:GetEnumItems()
+for _,key in {Enum.KeyCode.E,Enum.KeyCode.Q,Enum.KeyCode.C,Enum.KeyCode.LeftControl,Enum.KeyCode.LeftShift,Enum.KeyCode.F,Enum.KeyCode.R,Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.ButtonX,Enum.KeyCode.ButtonY,Enum.UserInputType.MouseButton1,Enum.UserInputType.MouseButton2,Enum.UserInputType.Touch} do table.insert(inputs,key) end
+local bound=false
+local function update()
+ local on=player:GetAttribute("A7_HideAnimating")==true
+ if on==bound then return end;bound=on
+ if on then CAS:BindActionAtPriority("A7_HideTransitionLock",function() return Enum.ContextActionResult.Sink end,false,10000,table.unpack(inputs))
+ else CAS:UnbindAction("A7_HideTransitionLock") end
+end
+player:GetAttributeChangedSignal("A7_HideAnimating"):Connect(update)
+player.CharacterRemoving:Connect(function() CAS:UnbindAction("A7_HideTransitionLock");bound=false end)
+update()
+]=])
+
+-- No source changes occur before ALL source/path checks above pass.
+local backups=SS:FindFirstChild("A7_Backups_20261118")
+if not backups then backups=Instance.new("Folder");backups.Name="A7_Backups_20261118";backups.Parent=SS end
+for _,e in edits do
+ local name=e.target.Name.."_BeforeHideAnims"
+ local previous=backups:FindFirstChild(name)
+ assert(not previous or previous:GetAttribute("A7_OriginalPath")==e.path,"Backup name collision: "..name)
+end
+-- Clone EVERY existing script to be changed BEFORE changing any script.
+for _,e in edits do
+ local name=e.target.Name.."_BeforeHideAnims"
+ if not backups:FindFirstChild(name) then
+  local copy=e.target:Clone();assert(copy,"Script must be Archivable: "..e.path)
+  copy.Name=name;copy:SetAttribute("A7_OriginalPath",e.path)
+  if copy:IsA("BaseScript") then copy.Disabled=true end
+  copy.Parent=backups
+ end
+end
+
+for _,c in creations do
+ local instance=Instance.new(c.class);instance.Name=c.name;instance.Source=c.source
+ instance:SetAttribute("A7_Revision",revision);instance.Parent=c.parent
+end
+for _,e in edits do e.target.Source=e.source;e.target:SetAttribute("A7_Revision",revision) end
+
+print("[A7] Applied Apply_Ch2_Hiding.luau; original scripts are in ServerStorage.A7_Backups_20261118")
+
+end
+]]></ProtectedString></Properties></Item></roblox>

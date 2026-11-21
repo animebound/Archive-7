@@ -1,0 +1,90 @@
+[
+  {
+    "asset": "A7_Door01_Mint_Ward",
+    "opening_studs": [
+      4.6,
+      8.5
+    ],
+    "meshes": 3,
+    "triangles": 3281,
+    "hinges": {
+      "A7_Door01_Mint_Ward_Leaf_Hinge": [
+        -2.299999952316284,
+        0.0,
+        0.0
+      ]
+    },
+    "transparent_meshes": [
+      "A7_Door01_Mint_Ward_VisionGlass_Transparent"
+    ]
+  },
+  {
+    "asset": "A7_Door02_Grey_Double",
+    "opening_studs": [
+      7.6,
+      8.5
+    ],
+    "meshes": 5,
+    "triangles": 4872,
+    "hinges": {
+      "A7_Door02_Grey_Double_LeftLeaf_Hinge": [
+        -3.799999952316284,
+        0.0,
+        0.0
+      ],
+      "A7_Door02_Grey_Double_RightLeaf_Hinge": [
+        3.799999952316284,
+        0.0,
+        0.0
+      ]
+    },
+    "transparent_meshes": [
+      "A7_Door02_Grey_Double_LeftLeaf_Glass_Transparent",
+      "A7_Door02_Grey_Double_RightLeaf_Glass_Transparent"
+    ]
+  },
+  {
+    "asset": "A7_Door03_Mint_Unequal",
+    "opening_studs": [
+      6.8,
+      8.5
+    ],
+    "meshes": 4,
+    "triangles": 3389,
+    "hinges": {
+      "A7_Door03_Mint_Unequal_MainLeaf_Hinge": [
+        -3.4000000953674316,
+        0.0,
+        0.0
+      ],
+      "A7_Door03_Mint_Unequal_SecondaryLeaf_Hinge": [
+        3.4000000953674316,
+        0.0,
+        0.0
+      ]
+    },
+    "transparent_meshes": [
+      "A7_Door03_Mint_Unequal_MainGlass_Transparent"
+    ]
+  },
+  {
+    "asset": "A7_Door04_Oak_Fire",
+    "opening_studs": [
+      6.8,
+      8.5
+    ],
+    "meshes": 4,
+    "triangles": 3341,
+    "hinges": {
+      "A7_Door04_Oak_Fire_Leaf_Hinge": [
+        3.4000000953674316,
+        0.0,
+        0.0
+      ]
+    },
+    "transparent_meshes": [
+      "A7_Door04_Oak_Fire_VisionGlass_Transparent",
+      "A7_Door04_Oak_Fire_SidelightGlass_Transparent"
+    ]
+  }
+]

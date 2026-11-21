@@ -1,0 +1,88 @@
+{
+ "Walk": {
+  "length": 1.6,
+  "frames": 48,
+  "looped": true,
+  "markers": {}
+ },
+ "CrawlSprint": {
+  "length": 0.66,
+  "frames": 20,
+  "looped": true,
+  "markers": {}
+ },
+ "LookClick": {
+  "length": 4.2,
+  "frames": 126,
+  "looped": true,
+  "markers": {
+   "Click": [
+    0.62,
+    0.74,
+    0.86,
+    1.45,
+    1.57,
+    2.25,
+    2.37,
+    2.49,
+    3.05,
+    3.17
+   ]
+  }
+ },
+ "Peek": {
+  "length": 5.0,
+  "frames": 150,
+  "looped": false,
+  "markers": {
+   "FingersL": [
+    0.72
+   ],
+   "FingersR": [
+    1.32
+   ],
+   "Pull": [
+    1.9
+   ],
+   "HeadOut": [
+    2.6
+   ],
+   "Click": [
+    3.95,
+    4.07
+   ],
+   "Spotted": [
+    4.35
+   ]
+  }
+ },
+ "Slash": {
+  "length": 1.25,
+  "frames": 38,
+  "looped": false,
+  "markers": {
+   "Hit": [
+    0.47
+   ]
+  }
+ },
+ "ClosetSmash": {
+  "length": 5.7,
+  "frames": 171,
+  "looped": false,
+  "markers": {
+   "DoorsOpen": [
+    0.72
+   ],
+   "Grab": [
+    1.85
+   ],
+   "Throw": [
+    2.92
+   ],
+   "Scream": [
+    3.75
+   ]
+  }
+ }
+}

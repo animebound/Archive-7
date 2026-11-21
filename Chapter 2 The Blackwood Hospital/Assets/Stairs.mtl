@@ -1,0 +1,13 @@
+# Blender 5.1.2 MTL File: 'None'
+# www.blender.org
+
+newmtl 00_Stairs_Baked_PBR.001
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd C:/Users/Kevin/Documents/Codex/2026-11-03/i-wa/outputs/Assets/00_Stairs/textures/00_Stairs_BaseColor.png
+map_Bump -bm 1.000000 C:/Users/Kevin/Documents/Codex/2026-11-03/i-wa/outputs/Assets/00_Stairs/textures/00_Stairs_Normal.png

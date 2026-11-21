@@ -1,0 +1,7 @@
+capsule OK 39s tris=18148 max=('ElectricCapsule__Clamps', 9264) tex=['ElectricCapsule_Color.png', 'ElectricCapsule_Normal.png', 'ElectricCapsule_Roughness.png', 'ElectricCapsule_Metalness.png']
+hourglass OK 41s tris=9944 max=('Hourglass__Tracery', 4032) tex=['Hourglass_Color.png', 'Hourglass_Normal.png', 'Hourglass_Roughness.png', 'Hourglass_Metalness.png']
+chandelier OK 1794412167s tris=39800 max=('BrokenChandelier__Chains', 17424) tex=['BrokenChandelier_Color.png', 'BrokenChandelier_Normal.png', 'BrokenChandelier_Roughness.png', 'BrokenChandelier_Metalness.png']
+cracked OK 1794412225s tris=6376 max=('CrackedGround__Shards_Decal', 2376) tex=['CrackedGround_Color.png', 'CrackedGround_Normal.png', 'CrackedGround_Roughness.png', 'A7_StoneTileFloor_BaseColor.png (Floor/Shards)']
+destruction OK 56s tris=42604 max=('OutsideDestruction__PaperScreens', 15840) tex=['OutsideDestruction_Color.png', 'OutsideDestruction_Normal.png', 'OutsideDestruction_Roughness.png', 'OutsideDestruction_Metalness.png', 'OutsideDestruction_Decal.png (Streaks/Dust)']
+sealeddoor OK 1794412359s tris=33288 max=('SealedDoor__Ironwork', 15348) tex=['SealedDoor_Color.png', 'SealedDoor_Normal.png', 'SealedDoor_Roughness.png', 'SealedDoor_Metalness.png']
+breach OK 83s tris=18880 max=('CeilingBreach__Chains', 14224) tex=['CeilingBreach_Color.png', 'CeilingBreach_Normal.png', 'CeilingBreach_Roughness.png', 'CeilingBreach_Metalness.png']

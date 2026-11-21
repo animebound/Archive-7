@@ -1,0 +1,41 @@
+{
+ "Chapter 2 The Blackwood Hospital": [
+  "CH02_MedicalChart.fbx",
+  "CH02_RedCrossBook.fbx",
+  "CH02_RustedIVStand.fbx",
+  "CH02_WheelchairWheel.fbx"
+ ],
+ "Chapter 3 The Blackwood Forest": [
+  "CH03_MudPatch.fbx",
+  "CH03_MushroomCluster.fbx",
+  "CH03_UprootedTree.fbx",
+  "CH03_WallRoots_1.fbx",
+  "CH03_WallRoots_2.fbx"
+ ],
+ "Chapter 4 The Blackwood University": [
+  "CH04_FloatingDebris.fbx",
+  "CH04_GothicArchway.fbx",
+  "CH04_OwlGargoyle.fbx",
+  "CH04_RollingChalkboard.fbx"
+ ],
+ "Chapter 5 The Blackwood Experimental Facility": [
+  "CH05_ChronosLever.fbx",
+  "CH05_ClockHand_Hour.fbx",
+  "CH05_ClockHand_Minute.fbx",
+  "CH05_VaultDoor.fbm",
+  "CH05_VaultDoor.fbx"
+ ],
+ "Chapter 6 The Blackwood Catacombs": [
+  "CH06_BonePile_Large.fbx",
+  "CH06_BonePile_Small.fbx",
+  "CH06_ChainWinch.fbx",
+  "CH06_Portcullis.fbx",
+  "CH06_Sarcophagus.fbx",
+  "CH06_WallTorch.fbx"
+ ],
+ "Chapter 7 Archive 7": [
+  "CH07_CrashedChandelier.fbx",
+  "CH07_MasterConsole.fbx",
+  "CH07_ShatteredCrater.fbx"
+ ]
+}

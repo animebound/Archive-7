@@ -1,0 +1,142 @@
+newmtl Bwmedicalsupplycabinetrightglass1Mtl
+Material Color
+Ka 1 1 1
+Kd 1 1 1
+Ke 1 1 1
+Ks 0.0862745 0.0862745 0.0862745 
+
+d 0.301961
+
+Ns 255
+
+map_Ka Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_Kd Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_d Bwmedicalsupplycabinetbodyvisual021_diff.png
+
+map_Bump Bwmedicalsupplycabinetbodyvisual021_nmap.png
+
+map_Ns Bwmedicalsupplycabinetbodyvisual021_spec.png
+
+map_Ke Bwmedicalsupplycabinetrightglass1_emap.png
+
+rbx_doublesided 1
+
+rbx_alphamode overlay
+
+newmtl Bwmedicalsupplycabinetbodyvisual011Mtl
+Material Color
+Ka 1 1 1
+Kd 1 1 1
+Ke 1 1 1
+Ks 0.0862745 0.0862745 0.0862745 
+
+d 1
+
+Ns 255
+
+map_Ka Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_Kd Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_d Bwmedicalsupplycabinetbodyvisual021_diff.png
+
+map_Bump Bwmedicalsupplycabinetbodyvisual021_nmap.png
+
+map_Ns Bwmedicalsupplycabinetbodyvisual021_spec.png
+
+map_Ke Bwmedicalsupplycabinetbodyvisual011_emap.png
+
+rbx_alphamode overlay
+
+newmtl Bwmedicalsupplycabinetbodyvisual021Mtl
+Material Color
+Ka 1 1 1
+Kd 1 1 1
+Ke 1 1 1
+Ks 0.0862745 0.0862745 0.0862745 
+
+d 1
+
+Ns 255
+
+map_Ka Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_Kd Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_d Bwmedicalsupplycabinetbodyvisual021_diff.png
+
+map_Bump Bwmedicalsupplycabinetbodyvisual021_nmap.png
+
+map_Ns Bwmedicalsupplycabinetbodyvisual021_spec.png
+
+map_Ke Bwmedicalsupplycabinetbodyvisual021_emap.png
+
+rbx_alphamode overlay
+
+newmtl Bwmedicalsupplycabinetleftdoor1Mtl
+Material Color
+Ka 1 1 1
+Kd 1 1 1
+Ke 1 1 1
+Ks 0.0862745 0.0862745 0.0862745 
+
+d 1
+
+Ns 255
+
+map_Ka Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_Kd Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_d Bwmedicalsupplycabinetbodyvisual021_diff.png
+
+map_Bump Bwmedicalsupplycabinetbodyvisual021_nmap.png
+
+map_Ns Bwmedicalsupplycabinetbodyvisual021_spec.png
+
+map_Ke Bwmedicalsupplycabinetleftdoor1_emap.png
+
+rbx_alphamode overlay
+
+newmtl Bwmedicalsupplycabinetrightdoor1Mtl
+Material Color
+Ka 1 1 1
+Kd 1 1 1
+Ke 1 1 1
+Ks 0.0862745 0.0862745 0.0862745 
+
+d 1
+
+Ns 255
+
+map_Ka Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_Kd Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_d Bwmedicalsupplycabinetbodyvisual021_diff.png
+
+map_Bump Bwmedicalsupplycabinetbodyvisual021_nmap.png
+
+map_Ns Bwmedicalsupplycabinetbodyvisual021_spec.png
+
+map_Ke Bwmedicalsupplycabinetrightdoor1_emap.png
+
+rbx_alphamode overlay
+
+newmtl Bwmedicalsupplycabinetleftglass1Mtl
+Material Color
+Ka 1 1 1
+Kd 1 1 1
+Ke 1 1 1
+Ks 0.0862745 0.0862745 0.0862745 
+
+d 0.301961
+
+Ns 255
+
+map_Ka Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_Kd Bwmedicalsupplycabinetbodyvisual021_diff.png
+map_d Bwmedicalsupplycabinetbodyvisual021_diff.png
+
+map_Bump Bwmedicalsupplycabinetbodyvisual021_nmap.png
+
+map_Ns Bwmedicalsupplycabinetbodyvisual021_spec.png
+
+map_Ke Bwmedicalsupplycabinetleftglass1_emap.png
+
+rbx_doublesided 1
+
+rbx_alphamode overlay
+

@@ -1,0 +1,80 @@
+newmtl Flamecore1Mtl
+Material Color
+Ka 1 0.859174 0.560499
+Kd 1 0.859174 0.560499
+Ks 0.0901961 0.0774941 0.0505548 
+
+d 1
+
+Ns 0
+
+rbx_doublesided 1
+
+newmtl A7chandelierwax1Mtl
+Material Color
+Ka 0.84337 0.796917 0.694081
+Kd 0.84337 0.796917 0.694081
+Ks 0.334041 0.315641 0.27491 
+
+d 1
+
+Ns 0
+
+map_Ka A7chandelierwax1_diff.png
+map_Kd A7chandelierwax1_diff.png
+map_d A7chandelierwax1_diff.png
+
+map_Bump A7chandelierwax1_nmap.png
+
+rbx_doublesided 1
+
+newmtl A7chandelierwebs1Mtl
+Material Color
+Ka 0.618686 0.618686 0.573159
+Kd 0.618686 0.618686 0.573159
+Ks 0.245048 0.245048 0.227016 
+
+d 0.4
+
+Ns 0
+
+map_Ka A7chandelierwax1_diff.png
+map_Kd A7chandelierwax1_diff.png
+map_d A7chandelierwax1_diff.png
+
+map_Bump A7chandelierwax1_nmap.png
+
+rbx_doublesided 1
+
+newmtl A7chainlink1Mtl
+Material Color
+Ka 0.0151752 0.0126637 0.0111261
+Kd 0.0151752 0.0126637 0.0111261
+Ks 0.0101168 0.00844248 0.00741739 
+
+d 1
+
+Ns 255
+
+map_Ka A7chainlink1_diff.png
+map_Kd A7chainlink1_diff.png
+map_d A7chainlink1_diff.png
+
+map_Bump A7chainlink1_nmap.png
+
+map_Ns A7chainlink1_spec.png
+
+rbx_doublesided 1
+
+newmtl Flame1Mtl
+Material Color
+Ka 1 0.311181 0.0445526
+Kd 1 0.311181 0.0445526
+Ks 0.0901961 0.0280673 0.00401847 
+
+d 0.780392
+
+Ns 0
+
+rbx_doublesided 1
+

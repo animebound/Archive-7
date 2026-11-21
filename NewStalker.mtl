@@ -1,0 +1,108 @@
+newmtl Stalkertailcoat1Mtl
+Material Color
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ke 1 1 1
+Ks 0.0322335 0.0318 0.03311 
+
+d 1
+
+Ns 255
+
+map_Ka Stalkertailcoat1_diff.png
+map_Kd Stalkertailcoat1_diff.png
+map_d Stalkertailcoat1_diff.png
+
+map_Bump Stalkertailcoat1_nmap.png
+
+map_Ns Stalkertailcoat1_spec.png
+
+map_Ke Stalkertailcoat1_emap.png
+
+rbx_alphamode overlay
+
+newmtl Stalkershirt1Mtl
+Material Color
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ke 1 1 1
+Ks 0.0322335 0.0318 0.03311 
+
+d 1
+
+Ns 255
+
+map_Ka Stalkershirt1_diff.png
+map_Kd Stalkershirt1_diff.png
+map_d Stalkershirt1_diff.png
+
+map_Bump Stalkershirt1_nmap.png
+
+map_Ns Stalkershirt1_spec.png
+
+map_Ke Stalkershirt1_emap.png
+
+rbx_alphamode overlay
+
+newmtl Stalkerdrool1Mtl
+Material Color
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ke 1 1 1
+Ks 0.0322335 0.0318 0.03311 
+
+d 1
+
+Ns 255
+
+map_Ka Stalkerdrool1_diff.png
+map_Kd Stalkerdrool1_diff.png
+map_d Stalkerdrool1_diff.png
+
+map_Bump Stalkerdrool1_nmap.png
+
+map_Ns Stalkerdrool1_spec.png
+
+map_Ke Stalkerdrool1_emap.png
+
+rbx_alphamode overlay
+
+newmtl Stalkerclaws1Mtl
+Material Color
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ks 0.0234425 0.0231273 0.02408 
+
+d 1
+
+Ns 0
+
+map_Ka Stalkerclaws1_diff.png
+map_Kd Stalkerclaws1_diff.png
+map_d Stalkerclaws1_diff.png
+
+map_Bump Stalkerclaws1_nmap.png
+
+newmtl Stalker1Mtl
+Material Color
+Ka 0.373615 0.368591 0.383775
+Kd 0.373615 0.368591 0.383775
+Ke 1 1 1
+Ks 0.0322335 0.0318 0.03311 
+
+d 1
+
+Ns 255
+
+map_Ka Stalker1_diff.png
+map_Kd Stalker1_diff.png
+map_d Stalker1_diff.png
+
+map_Bump Stalker1_nmap.png
+
+map_Ns Stalker1_spec.png
+
+map_Ke Stalker1_emap.png
+
+rbx_alphamode overlay
+

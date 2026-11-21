@@ -1,0 +1,20 @@
+random.seed(5)
+begin2(7,"Cannon_Facility")
+barrel("Steel","BlackIron",(.24,.78,1))
+for z in np.linspace(-1.6,2.3,9): band("Copper","Coils",z,z+.18,.07)
+for s in(-1,1):
+    for z0 in(-2.0,1.0):
+        r=rr(z0); T(box("Rubber",(.06,.5,1.4),tuple(W((s*(r+.0),0,z0+.7))),rot=(ELEV,0,0),bevel=.02),"Panels")
+# portal vial on top (Rick-style, blue)
+vp=W((0,-(rr(-.6)+.15),-.6)); up=RX.to_3x3()@Vector((0,0,1))
+T(lathe("Steel",[(0,0),(.55,0),(.55,.3),(.42,.35),(0,.35)],loc=tuple(vp),rot=(ELEV-90,0,0),v=24),"VialMount")
+for s in(-1,1): T(box("Steel",(.12,.5,.6),tuple(Vector(vp)+Vector((s*.5,0,.25))),bevel=.02),"VialMount")
+top=Vector(vp)+Vector((0,0,.35))
+T(lathe("Glass",[(0,0),(.42,0),(.42,1.15),(.36,1.35),(.2,1.45),(0,1.47)],loc=tuple(top),v=24,alpha=.3),"Vial_Glass")
+T(lathe("Portal",[(0,.05),(.36,.05),(.36,1.05),(.3,1.25),(0,1.3)],loc=tuple(top),v=24,emit=(.2,.7,1)),"VialFluid_Glow")
+T(lathe("Steel",[(.42,-.02),(.48,-.02),(.48,.14),(.42,.14),(.42,-.02)],loc=tuple(top),v=24,cap=False),"VialMount")
+carriage("Steel","BlackIron")
+for s in(-1,1):
+    wheel(s*1.75,"Steel","Steel","Rubber","BlackIron",nsp=6,s=s)
+    T(lathe("Portal",[(1.0,-.02),(1.1,-.02),(1.1,.02),(1.0,.02),(1.0,-.02)],loc=(s*1.92,-.6,1.55),rot=(0,90,0),v=40,emit=(.2,.7,1),cap=False),"WheelLights_Glow")
+R=done()
